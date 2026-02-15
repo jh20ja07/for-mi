@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Dedicatoria Mágica - Para Enamorarte</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #020504; font-family: 'Georgia', serif; }
+        canvas { display: block; }
+        
+        #overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center;
+            background: rgba(0,0,0,0.9);
+            z-index: 20;
+            transition: opacity 1s;
+        }
+        
+        button {
+            padding: 20px 40px;
+            font-size: 22px;
+            color: white;
+            background: linear-gradient(45deg, #ff4d88, #ff85a2);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 30px rgba(255, 77, 136, 0.6);
+            transition: transform 0.3s;
+        }
+
+        button:hover { transform: scale(1.1); }
+
+        /* Contenedor de la letra principal */
+        #lyrics-container {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            text-align: center;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .lyric-text {
+            color: white;
+            font-size: 2.5rem;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8), 0 0 20px rgba(255, 77, 136, 0.5);
+            opacity: 0;
+            transition: opacity 1.5s, transform 1.5s;
+            position: absolute;
+            width: 100%;
+            left: 0;
+        }
+
+        .visible { opacity: 1; transform: translateY(-20px); }
+    </style>
+</head>
+<body>
+
+<div id="overlay">
+    <button onclick="startExperience()">🌸 PARA MI HELEN 🌸</button>
+</div>
+
+<div id="lyrics-container">
+    </div>
+
+<audio id="bgMusic" loop>
+    <source src="musica.mp4" type="audio/mp4">
+</audio>
+
+<canvas id="meadowCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('meadowCanvas');
+const ctx = canvas.getContext('2d');
+const music = document.getElementById('bgMusic');
+const lyricsContainer = document.getElementById('lyrics-container');
+
+let width, height;
+let elements = [];
+let particles = [];
+
+// Letra de la canción basada en el video subido
+const phrases = [
+    "Para enamorarte mi niña las flores no son tan caras...",
+    "Pero llevan todo el cariño de mi alma",
+    "Que pa' febrero vendré frente a ti",
+    "Con mis preguntas y digas que sí",
+    "Hacernos novios y verte feliz",
+];
+
+const colors = {
+    wildPink: '#ffadd6',
+    tulipRed: '#ff3333',
+    sunflowerPetal: '#ffcc00',
+    sunflowerCenter: '#331a00',
+    stem: '#1a472a',
+    grass: '#0d2b18',
+    heart: '#ff4d88'
+};
+
+function startExperience() {
+    document.getElementById('overlay').style.opacity = '0';
+    setTimeout(() => {
+        document.getElementById('overlay').style.display = 'none';
+        startLyrics();
+    }, 1000);
+    music.play();
+    init();
+    animate();
+}
+
+// Sistema de control de la letra
+function startLyrics() {
+    let index = 0;
+    
+    function showNextPhrase() {
+        lyricsContainer.innerHTML = ''; // Limpiar anterior
+        const el = document.createElement('div');
+        el.className = 'lyric-text';
+        el.innerText = phrases[index];
+        lyricsContainer.appendChild(el);
+
+        // Forzar reflow para la animación
+        setTimeout(() => el.classList.add('visible'), 50);
+
+        // Tiempo que dura cada frase en pantalla
+        setTimeout(() => {
+            el.classList.remove('visible');
+            index = (index + 1) % phrases.length;
+            setTimeout(showNextPhrase, 30); // Espacio entre frases
+        }, 4000);
+    }
+    
+    showNextPhrase();
+}
+
+function init() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+    elements = [];
+    particles = [];
+
+    for(let i = 0; i < 200; i++) elements.push(new Grass(Math.random() * width, 40 + Math.random() * 60));
+
+    for(let i = 0; i < 100; i++) {
+        let x = Math.random() * width;
+        let type = Math.floor(Math.random() * 3); 
+        let size = 0.5 + (Math.random() * 0.6);
+        let h = 120 + (Math.random() * 200);
+        elements.push(new Flower(x, height, height - h, type, size));
+    }
+
+    for(let i = 0; i < 80; i++) particles.push(new Particle());
+}
+
+class Grass {
+    constructor(x, h) {
+        this.x = x; this.h = h;
+        this.angle = Math.random() * 10;
+    }
+    draw() {
+        let sway = Math.sin(Date.now() * 0.002 + this.angle) * 6;
+        ctx.beginPath();
+        ctx.moveTo(this.x, height);
+        ctx.quadraticCurveTo(this.x + sway, height - this.h/2, this.x + sway * 1.5, height - this.h);
+        ctx.strokeStyle = colors.grass;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+}
+
+class Flower {
+    constructor(x, y, targetY, type, scale) {
+        this.x = x; this.targetY = targetY; this.currentY = y;
+        this.type = type; this.scale = scale;
+        this.growth = 0; this.swayOffset = Math.random() * 100;
+    }
+    update() {
+        if (this.growth < 1) this.growth += 0.007;
+        this.currentY = height - (height - this.targetY) * this.growth;
+    }
+    draw() {
+        let sway = Math.sin(Date.now() * 0.0015 + this.swayOffset) * 15;
+        let tipX = this.x + sway;
+        ctx.beginPath();
+        ctx.moveTo(this.x, height);
+        ctx.quadraticCurveTo(this.x, height - (height - this.currentY)/2, tipX, this.currentY);
+        ctx.strokeStyle = colors.stem;
+        ctx.lineWidth = 5 * this.scale;
+        ctx.stroke();
+
+        if (this.growth > 0.4) {
+            ctx.save();
+            ctx.translate(tipX, this.currentY);
+            ctx.scale(this.growth * this.scale, this.growth * this.scale);
+            if (this.type === 0) this.drawWild();
+            else if (this.type === 1) this.drawTulip();
+            else this.drawSunflower();
+            ctx.restore();
+        }
+    }
+    drawWild() {
+        ctx.fillStyle = colors.wildPink;
+        for (let i = 0; i < 5; i++) {
+            ctx.rotate((Math.PI * 2) / 5);
+            ctx.beginPath(); ctx.ellipse(0, -12, 9, 16, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff9c4'; ctx.fill();
+    }
+    drawTulip() {
+        ctx.fillStyle = colors.tulipRed;
+        ctx.beginPath();
+        ctx.moveTo(-15, 0); ctx.quadraticCurveTo(-20, -35, 0, -40); ctx.quadraticCurveTo(20, -35, 15, 0);
+        ctx.fill();
+    }
+    drawSunflower() {
+        ctx.fillStyle = colors.sunflowerPetal;
+        for (let i = 0; i < 12; i++) {
+            ctx.rotate((Math.PI * 2) / 12);
+            ctx.beginPath(); ctx.ellipse(0, -18, 6, 20, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fillStyle = colors.sunflowerCenter; ctx.fill();
+    }
+}
+
+class Particle {
+    constructor() { this.reset(); }
+    reset() {
+        this.x = Math.random() * width;
+        this.y = height + 20;
+        this.size = Math.random() * 3;
+        this.isHeart = Math.random() > 0.7;
+        this.velY = -Math.random() * 1.5 - 0.5;
+        this.alpha = Math.random();
+    }
+    update() {
+        this.y += this.velY;
+        if (this.y < -20) this.reset();
+    }
+    draw() {
+        ctx.globalAlpha = this.alpha;
+        if (this.isHeart) {
+            let s = this.size * 5;
+            ctx.fillStyle = colors.heart;
+            ctx.beginPath();
+            ctx.moveTo(this.x, this.y);
+            ctx.bezierCurveTo(this.x-s, this.y-s, this.x-s, this.y+s, this.x, this.y+s);
+            ctx.bezierCurveTo(this.x+s, this.y+s, this.x+s, this.y-s, this.x, this.y);
+            ctx.fill();
+        } else {
+            ctx.fillStyle = "white";
+            ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI*2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+}
+
+function animate() {
+    ctx.fillStyle = 'rgba(2, 5, 4, 0.2)';
+    ctx.fillRect(0, 0, width, height);
+    elements.forEach(el => { if (el instanceof Flower) el.update(); el.draw(); });
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animate);
+}
+
+window.addEventListener('resize', init);
+</script>
+</body>
+</html>
